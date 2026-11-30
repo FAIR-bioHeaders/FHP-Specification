@@ -279,10 +279,10 @@ wrong, so negative controls for missing files must also run on Linux CI.
 ## Licensing and historical material
 
 **Software (new project-owned code from March 2025 onward):** MPL-2.0 — the family standard
-for new software contributions, subject to the local `LICENSE`. David Molik left USDA in
-February 2025. Historical USDA-ARS material covered by its public-domain notice remains
-public domain within the United States; other material retains its applicable permissions.
-Determine terms from provenance and local notices, not date alone; preserve original notices.
+for new software contributions. David Molik left USDA in February 2025; contributions before
+that date carry public-domain / PDDL-era terms within the United States. The project's
+`LICENSE` file documents the provenance split between these eras. Do not normalize old
+notices to the new license, and do not "clean up" a historical PDDL/public-domain line.
 
 **Test datasets and generated databases:** ODbL-1.0 (Open Database License) for newly created
 project-owned database collections where the project has authority to grant database rights.
