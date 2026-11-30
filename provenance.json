@@ -1,28 +1,52 @@
 {
   "provenanceVersion": 1,
-  "description": "Machine-readable pinning of the FAIR-bioHeaders-Specification copies this FHP development repository serves (FHP-Specification#3; the Q2/Q4 decisions of FHP-Specification#2 recorded 2026-11-12 in docs/DEVELOPMENT-TREE.md). Every entry under 'copied' is a byte-for-byte copy of the named path at 'source.commit' (or the entry's own 'commit' override), except entries with an 'adjustment', whose local bytes are the upstream bytes with one machine-checkable local transformation applied (import-retarget: the shared 'schemas/core' model import line is replaced by 'schemas/core-v0.5', per proposal Q3; provenance-header: the vendored core snapshot prepends an exact comment header, following schemas/core-v0.4.yaml). 'copied' covers the FHP-owned conformance package's vector bytes: every fhp-fasta vector of the pinned v0.5.0 line (Q4), so the deferred additions and the fhp-fasta-rich byte update joined it when the package was wired. scripts/check_shared_parity.py verifies the local digests and, with --upstream, the pinned commits' bytes and the adjustments themselves. 'imports' records digests of shared files this tree references but intentionally does not vendor at these bytes (the family conformance manifest it runs from the pinned tree, and the current v0.5.0 copies of the frozen legacy docs and contracts). 'pinned' lists the inherited FHR/FHGFF3 contract, model and generated-output files frozen by the Q2 decision as compatibility fixtures, each with the local digest and the historical shared commit (43f9067d, v0.4.0~1) whose bytes it holds; scripts/check_shared_parity.py verifies pinned digests like copied ones, so silent drift fails CI; 'legacy' lists the remaining inherited pre-v0.5.0 family state; 'owned' lists paths canonical in this repository (proposal section 2a), the FHP-owned conformance package (Q4: conformance/manifest.json, the FHP-owned fhp-fasta-author-bad-name-type vector, and the package's generator/checker/tests) or identity/history files. Every file under 'strictDirs' must be classified as copied, pinned, legacy or owned; an unclassified new path fails the parity check. A deliberate resync re-runs scripts/make_provenance.py against the new pinned commit.",
+  "description": "Machine-readable pinning of the FAIR-bioHeaders-Specification copies this FHP development repository serves (FHP-Specification#3; the Q2/Q4 decisions of FHP-Specification#2 recorded 2026-11-12 in docs/DEVELOPMENT-TREE.md). Every entry under 'copied' is a byte-for-byte copy of the named path at 'source.commit' (or the entry's own 'commit' override), except entries with an 'adjustment', whose local bytes are the upstream bytes with one machine-checkable local transformation applied (import-retarget: the shared 'schemas/core' and 'schemas/shared' model import lines are replaced by the vendored 'schemas/core-v0.5' and 'schemas/shared-v0.6' snapshots, per proposal Q3 extended by #31; provenance-header: the vendored core snapshot prepends an exact comment header, following schemas/core-v0.4.yaml). 'copied' covers the FHP-owned conformance package's vector bytes: every fhp-fasta vector of the pinned release line (Q4), now the 36 vectors of the shared v0.6.0 release, including the five fhp-fasta-busco-lineage-* vectors it added. scripts/check_shared_parity.py verifies the local digests and, with --upstream, the pinned commits' bytes and the adjustments themselves. FHP-Specification#31 first re-pinned the FHP contract chain (fhp.json, fhp_linkml.yml, the schemas/shared-v0.6.yaml snapshot, schemas/versions.json and the tests/fixtures/releases/fhp-v0.6.0.json release pin) to the shared v0.6.0 release commit 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b through per-entry 'commit' overrides (FHP 1.2); the full-package resync that followed moved source.commit itself to that commit, so docs/FHP.md, docs/FORMAT.md, docs/SCHEMA-VERSIONS.md, the examples/fhp copies and every fhp-fasta vector now hold the v0.6.0 bytes. Two entries keep a per-entry override to the shared v0.5.0 release commit 170e677fbb6726a3f765373dbe1f214820000be7: schemas/shared.yaml (the frozen FHGFF3 generation reads it) and the immutable tests/fixtures/releases/fhp-v0.5.0.json release pin. 'imports' records digests of shared files this tree references but intentionally does not vendor at these bytes (the family conformance manifest it runs from the pinned tree, and the v0.6.0 release copies of the frozen legacy docs and contracts). 'pinned' lists the inherited FHR/FHGFF3 contract, model and generated-output files frozen by the Q2 decision as compatibility fixtures, each with the local digest and the historical shared commit (43f9067d, v0.4.0~1) whose bytes it holds; scripts/check_shared_parity.py verifies pinned digests like copied ones, so silent drift fails CI; 'legacy' lists the remaining inherited pre-v0.5.0 family state; 'owned' lists paths canonical in this repository (proposal section 2a), the FHP-owned conformance package (Q4: conformance/manifest.json, the FHP-owned fhp-fasta-author-bad-name-type vector, and the package's generator/checker/tests) or identity/history files. Every file under 'strictDirs' must be classified as copied, pinned, legacy or owned; an unclassified new path fails the parity check. A deliberate resync re-runs scripts/make_provenance.py against the new pinned commit.",
   "source": {
     "repository": "FAIR-bioHeaders/FAIR-bioHeaders-Specification",
     "url": "https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification",
-    "commit": "170e677fbb6726a3f765373dbe1f214820000be7",
-    "commitDate": "2026-11-04 07:10:46 -0500",
-    "commitSubject": "Release v0.5.0 (extension fields: FHR 2.1, FHP and FHGFF3 1.1)",
-    "tag": "v0.5.0",
-    "tagObject": "7150f74cf447de5694b8938c705d5a5896eaeacd",
-    "ref": "v0.5.0"
+    "commit": "0ae18b00ee4bd71ab2dc28bae706b0f9d195076b",
+    "commitDate": "2026-11-13 17:51:21 -0600",
+    "commitSubject": "Release v0.6.0 (dotted BUSCO dataset versions: FHP and FHGFF3 1.2, FHR 2.1 unchanged) (#229)",
+    "tag": "v0.6.0",
+    "tagObject": "ab7e3ddd53bfccee9a31d59fc10524eadf32c1da",
+    "ref": "v0.6.0"
   },
   "liveMain": {
-    "auditCommit": "c6ad686711b75059dad8a3fd3f95f6b65c7d7121",
-    "note": "Raw shared origin/main is the current-contract link, not a byte pin (proposal section 3). Re-audited 2026-11-12 at origin/main 692cffe (FHP-Specification Q4 wiring): origin/main equals the v0.5.0 pin for every copied path except examples/fhp/rich-predicted.fhp.yaml, which this pin takes from companion fix e1e5998 (shared #201, identical to origin/main), and docs/FHP.md, corrected post-tag by 29034bf (shared #218: the F-01 bullet now names this repository's JSON-LD/microdata bindings and the fair-bioheaders 0.8.2 toolkit reader/writer). docs/FORMAT.md and all 31 fhp-fasta vectors are byte-identical between the pin and 692cffe. RE-PIN TASK for docs/FHP.md: re-copy the bytes from the pinned commit and update this entry's size/sha256 at the next deliberate resync (scripts/make_provenance.py against the new pinned commit). A per-entry commit override now would contradict the shared-parity workflow's regeneration step, which requires copied[] to equal exactly what the generator produces from source.commit plus the hard-wired companion-file set (also asserted by tests/test_make_provenance.py). Legacy family docs on origin/main have also moved with the deferred package (docs/FHGFF3.md #214/#219, docs/MICRODATA.md #217). The shared-parity workflow re-runs the pinned tree's own suite, so post-tag drift upstream is caught there."
+    "auditCommit": "664ca3f12d8270409b2e2bb0aae9108f09cfe9ff",
+    "note": "Raw shared origin/main is the current-contract link, not a byte pin (proposal section 3). Re-audited 2026-11-18 at origin/main 664ca3f after the full-package resync to v0.6.0: origin/main equals the pinned bytes for every copied path except docs/FORMAT.md and docs/SCHEMA-VERSIONS.md, which moved after the tag (FAIR-bioHeaders-Specification#255 numbered the vitalStats definitions as FORMAT.md R16; its release is FAIR-bioHeaders-Specification#257), and the two entries intentionally frozen at v0.5.0 (schemas/shared.yaml and tests/fixtures/releases/fhp-v0.5.0.json). Those post-tag changes are unreleased; this tree follows the release tag, not main. The shared-parity workflow re-runs the pinned tree's own suite, so drift between the pin and its own conformance machinery is caught there."
   },
   "fhpContract": {
-    "schemaVersion": "1.1",
-    "sharedRelease": "v0.5.0",
-    "w3id": "https://w3id.org/fair-bioheaders/fhp/v0.5.0",
-    "previousSchemaVersion": "1.0",
-    "previousRelease": "v0.4.0"
+    "schemaVersion": "1.2",
+    "sharedRelease": "v0.6.0",
+    "w3id": "https://w3id.org/fair-bioheaders/fhp/v0.6.0",
+    "previousSchemaVersion": "1.1",
+    "previousRelease": "v0.5.0"
   },
   "copied": [
+    {
+      "local": "conformance/invalid/fhp-fasta-busco-lineage-leading-dot.fhp.fasta",
+      "upstream": "conformance/invalid/fhp-fasta-busco-lineage-leading-dot.fhp.fasta",
+      "size": 916,
+      "sha256": "6b6427edcb5829c71a932e3821b8f4225684b8372e5367678e5642c88e26ba7b"
+    },
+    {
+      "local": "conformance/invalid/fhp-fasta-busco-lineage-letter-component.fhp.fasta",
+      "upstream": "conformance/invalid/fhp-fasta-busco-lineage-letter-component.fhp.fasta",
+      "size": 918,
+      "sha256": "d5dfd2be8313e462a33f0d4a5d2e050b48ba191fe369de127e9125a3dfee9c67"
+    },
+    {
+      "local": "conformance/invalid/fhp-fasta-busco-lineage-trailing-dot.fhp.fasta",
+      "upstream": "conformance/invalid/fhp-fasta-busco-lineage-trailing-dot.fhp.fasta",
+      "size": 918,
+      "sha256": "89554cc1b6a22d7a8e9cb985d931fcc984832f32473ee4f7b0c56c70600857b3"
+    },
+    {
+      "local": "conformance/invalid/fhp-fasta-busco-lineage-uppercase.fhp.fasta",
+      "upstream": "conformance/invalid/fhp-fasta-busco-lineage-uppercase.fhp.fasta",
+      "size": 917,
+      "sha256": "3e966f20801244233b6474f5dad0070ffe18afcc9ec5c13e58b6314f5f76651e"
+    },
     {
       "local": "conformance/invalid/fhp-fasta-busco-no-lineage-version.fhp.fasta",
       "upstream": "conformance/invalid/fhp-fasta-busco-no-lineage-version.fhp.fasta",
@@ -138,6 +162,12 @@
       "sha256": "7de75080eb822823dff0a7d8fd41899b84ee0888e634cb37ff486bcd09cef644"
     },
     {
+      "local": "conformance/valid/fhp-fasta-busco-lineage-dotted.fhp.fasta",
+      "upstream": "conformance/valid/fhp-fasta-busco-lineage-dotted.fhp.fasta",
+      "size": 935,
+      "sha256": "c913b45d088acbfbe02a3b8393432e0f83d032b88c540a82ed12d7011bcf26ec"
+    },
+    {
       "local": "conformance/valid/fhp-fasta-comments-and-blank-lines.fhp.fasta",
       "upstream": "conformance/valid/fhp-fasta-comments-and-blank-lines.fhp.fasta",
       "size": 811,
@@ -212,8 +242,8 @@
     {
       "local": "docs/FHP.md",
       "upstream": "docs/FHP.md",
-      "size": 7366,
-      "sha256": "a328ad7f544e4fe2757e1a47787b16280ad069f6f94f12f46c1986de46481e9b"
+      "size": 8451,
+      "sha256": "80996d35287a25fb93ac7fb21f8f749d0e06cf72a47fe84c4feb69b217f644d5"
     },
     {
       "local": "docs/FORMAT.md",
@@ -224,87 +254,99 @@
     {
       "local": "docs/SCHEMA-VERSIONS.md",
       "upstream": "docs/SCHEMA-VERSIONS.md",
-      "size": 15127,
-      "sha256": "08213b53f909977a0247836c72e4851da58da5044f03558f122cd5f8d5f7e433"
+      "size": 20722,
+      "sha256": "c3cb8853b23a13c78c69a08208810744f13b97f01ad242be6bcc077fe10fe90c"
     },
     {
       "local": "examples/fhp/example.fhp.fasta",
       "upstream": "examples/fhp/example.fhp.fasta",
       "size": 647,
-      "sha256": "baceab7d1dfbb99f7cdcfe85492314486a0af9e301de572f7d67d0c7eb4426a2"
+      "sha256": "151621730e4236012af051206fe451597f56ae2aeb08c97a329e1bbed69059bf"
     },
     {
       "local": "examples/fhp/minimal-database.fhp.json",
       "upstream": "examples/fhp/minimal-database.fhp.json",
       "size": 610,
-      "sha256": "fdc6eb7ef7e81d95dc4bc29bf051bd5523129fc0f8599ee04862289e23d9da8b"
+      "sha256": "2d85b84fb5ab14f60f4e520bef7f37ab380be2169f525c39d0bc7061f9add4a7"
     },
     {
       "local": "examples/fhp/minimal-mixed.fhp.json",
       "upstream": "examples/fhp/minimal-mixed.fhp.json",
       "size": 618,
-      "sha256": "5594c9605864f89edccfab1e19b6fff9d24976ec0f17ce1405ad3b5ee3791864"
+      "sha256": "7a92350f908802c4686840e7061299397bc05e5e0c7e0e94494bc9cf5c3bcf59"
     },
     {
       "local": "examples/fhp/minimal-predicted.fhp.json",
       "upstream": "examples/fhp/minimal-predicted.fhp.json",
       "size": 482,
-      "sha256": "dfec7c7055195b80c84e71c1d9ca322fb4b55545f7da7e57390183037ad18acd"
+      "sha256": "87b95f044d0a2a0664c0ace06308e08c0a0738fc889f34263660cff744dbdcfe"
     },
     {
       "local": "examples/fhp/rich-database.fhp.json",
       "upstream": "examples/fhp/rich-database.fhp.json",
       "size": 1587,
-      "sha256": "cef3cb277ea1385c8c5c16da9f185ac19cca025e54778646c75c09794005f9aa"
+      "sha256": "71e4d798bf4ffd45519b4a56a86181b161eae95d73a9d6a9ce1e2d6ae943d3d8"
     },
     {
       "local": "examples/fhp/rich-mixed.fhp.yaml",
       "upstream": "examples/fhp/rich-mixed.fhp.yaml",
       "size": 1200,
-      "sha256": "a9d0a4ff3f552aaf64c0c15c858f192d838d645ae2b10b60a827bc8a053e8ee2"
+      "sha256": "cefe56807eb25d7c41101d5d3f9f67c847a3ab8ffdd623e8202ea6f74ee19b31"
     },
     {
       "local": "examples/fhp/rich-predicted.fhp.yaml",
       "upstream": "examples/fhp/rich-predicted.fhp.yaml",
       "size": 1693,
-      "sha256": "b7efdbc301288986612d961f27cfbbcf709c600d7f45dc0d4e82f1ea6d8ab2e9",
-      "commit": "e1e5998709a6df922b83bb89e6a2bf5c5d27d87d",
-      "commitNote": "post-v0.5.0 companion fix (shared #201); identical to shared origin/main at audit"
+      "sha256": "2e4034c739cecd4880db05ad7a7ee066c91b32044c30dcc2ae90ffd1de75f3b5"
     },
     {
       "local": "fhp.json",
       "upstream": "fhp.json",
-      "size": 21806,
-      "sha256": "2409739d4a223164ca368f93afa78c8f1e3809fb04ec46cc9a793cc5aaaba427"
+      "size": 24681,
+      "sha256": "92a0b3cbcfe69939ebfaac69f0c5958ce426c005873efe8d3e3eb0fc0dab6de5"
+    },
+    {
+      "local": "tests/fixtures/releases/fhp-v0.6.0.json",
+      "upstream": "fhp.json",
+      "size": 24681,
+      "sha256": "92a0b3cbcfe69939ebfaac69f0c5958ce426c005873efe8d3e3eb0fc0dab6de5"
     },
     {
       "local": "tests/fixtures/releases/fhp-v0.5.0.json",
       "upstream": "fhp.json",
       "size": 21806,
-      "sha256": "2409739d4a223164ca368f93afa78c8f1e3809fb04ec46cc9a793cc5aaaba427"
+      "sha256": "2409739d4a223164ca368f93afa78c8f1e3809fb04ec46cc9a793cc5aaaba427",
+      "commit": "170e677fbb6726a3f765373dbe1f214820000be7",
+      "commitNote": "immutable FHP 1.1 release pin: the shared v0.5.0 release bytes"
     },
     {
       "local": "fhp_linkml.yml",
       "upstream": "fhp_linkml.yml",
-      "size": 5747,
-      "sha256": "448bbcf9a6a27fdd75f6ae808f030ddac0584f69f1284964f3c3e50e7cb9b991",
-      "upstreamSha256": "980eaa51f07fe27630545c94eb613df1aab30de431fd66a12456936ed7cc7797",
+      "size": 5815,
+      "sha256": "edb291fceaf87e87a3a874d7fac65ccc73636f2af05661799f18719d2308aa62",
+      "upstreamSha256": "5fd8ba52ba0f9f8e5bce98f67b824cd5d43d6e47f307d2aa56274466e6cacf8d",
       "adjustment": {
         "kind": "import-retarget",
-        "from": "- schemas/core\n",
-        "to": "- schemas/core-v0.5\n",
-        "reason": "the pinned shared model imports the shared root core; this tree vendors it as schemas/core-v0.5.yaml so the v0.3-era root core can stay intact for the inherited FHR/FHGFF3 generation (Q3)"
+        "from": [
+          "- schemas/core\n",
+          "- schemas/shared\n"
+        ],
+        "to": [
+          "- schemas/core-v0.5\n",
+          "- schemas/shared-v0.6\n"
+        ],
+        "reason": "the pinned shared model imports the shared root core and the shared object model; this tree vendors them as schemas/core-v0.5.yaml and schemas/shared-v0.6.yaml so the v0.3-era root core and the v0.5.0 shared.yaml can stay intact for the inherited FHR/FHGFF3 generation (Q3, extended for the FHP 1.2 shared delta by #31)"
       }
     },
     {
       "local": "schemas/core-v0.5.yaml",
       "upstream": "schemas/core.yaml",
-      "size": 9441,
-      "sha256": "25fbc931673c0eff5d3d4b6f34565b328c4de2b4fc9f49ba87659e83c32fb9fe",
+      "size": 9622,
+      "sha256": "b192ce0bc88fd8080edced85a357020c549d6c2db705790f15c8be41d889441e",
       "upstreamSha256": "2bd657ece8c8cbfb4dfbba1f68cb3f708c1ab91baa0fcd50d97ddc58b7e96b5e",
       "adjustment": {
         "kind": "provenance-header",
-        "header": "# Pinned snapshot of the shared core for FHP 1.1 (FAIR-bioHeaders-Specification\n# v0.5.0, release commit 170e677fbb6726a3f765373dbe1f214820000be7; the payload\n# below is byte-identical to schemas/core.yaml at that commit and at shared\n# origin/main, verified by scripts/check_shared_parity.py against provenance.json).\n#\n# FHP imports this snapshot because the released FHP 1.1 line builds on the v0.5\n# core: the x- extension-field rules (docs/FORMAT.md R15), the MAJOR.MINOR string\n# schemaVersion patterns and the optional author nameType. The inherited FHR and\n# FHGFF3 generation in this development tree still imports schemas/core.yaml\n# (the v0.3-era core) and their published compatibility copies are unchanged;\n# synchronizing them is the Q2 decision in docs/DEVELOPMENT-TREE-PROPOSAL.md.\n# Do not edit: replace this file from a release, not by hand.\n",
+        "header": "# Pinned snapshot of the shared core for the released FHP line (the payload\n# below is byte-identical to schemas/core.yaml at FAIR-bioHeaders-Specification\n# v0.5.0 release commit 170e677fbb6726a3f765373dbe1f214820000be7, at the v0.6.0\n# release commit 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b, and at shared\n# origin/main, verified by scripts/check_shared_parity.py against provenance.json).\n#\n# FHP imports this snapshot because the released FHP 1.1 and 1.2 lines build on\n# the v0.5 core: the x- extension-field rules (docs/FORMAT.md R15), the\n# MAJOR.MINOR string schemaVersion patterns and the optional author nameType;\n# the FHP 1.2 dotted BUSCO dataset versions (#170) live in schemas/shared.yaml,\n# not in the core. The inherited FHR and FHGFF3 generation in this development\n# tree still imports schemas/core.yaml (the v0.3-era core) and their published\n# compatibility copies are unchanged; synchronizing them is the Q2 decision in\n# docs/DEVELOPMENT-TREE-PROPOSAL.md.\n# Do not edit: replace this file from a release, not by hand.\n",
         "reason": "vendored snapshot with a provenance comment header, following schemas/core-v0.4.yaml (docs/DEVELOPMENT-TREE-PROPOSAL.md 2d)"
       }
     },
@@ -312,45 +354,59 @@
       "local": "schemas/shared.yaml",
       "upstream": "schemas/shared.yaml",
       "size": 3730,
-      "sha256": "0e7e08d52c739cf245ed76093f22b6f37d6d6e4c4db76b1007619d60ef6a1043"
+      "sha256": "0e7e08d52c739cf245ed76093f22b6f37d6d6e4c4db76b1007619d60ef6a1043",
+      "commit": "170e677fbb6726a3f765373dbe1f214820000be7",
+      "commitNote": "frozen at the shared v0.5.0 release commit: the frozen FHGFF3 1.0 compatibility chain regenerates from these bytes (Q2); the FHP 1.2 model reads schemas/shared-v0.6.yaml"
+    },
+    {
+      "local": "schemas/shared-v0.6.yaml",
+      "upstream": "schemas/shared.yaml",
+      "size": 4676,
+      "sha256": "bce75e452ebe9b96d0b3284b9cabae90abf3563498b3ac9960a241c353dabea4",
+      "upstreamSha256": "19afd1d83a6728f5ca9084878adca80a00d61399e2f5854854053eed8cf1d209",
+      "adjustment": {
+        "kind": "provenance-header",
+        "header": "# Pinned v0.6.0 snapshot of the shared FHP/FHGFF3 object model (the payload\n# below is byte-identical to schemas/shared.yaml at FAIR-bioHeaders-Specification\n# v0.6.0 release commit 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b, verified by\n# scripts/check_shared_parity.py against provenance.json).\n#\n# The FHP 1.2 model imports this snapshot: the dotted BUSCO dataset versions\n# (FAIR-bioHeaders-Specification#170) widen Completeness here. This tree's\n# schemas/shared.yaml stays at the v0.5.0 bytes because the frozen FHGFF3 1.0\n# compatibility copy is generated from it (the Q2 decision in\n# docs/DEVELOPMENT-TREE.md); advancing that chain is a shared-repository\n# resync, not an FHP edit.\n# Do not edit: replace this file from a release, not by hand.\n",
+        "reason": "vendored v0.6.0 snapshot with a provenance comment header, following schemas/core-v0.5.yaml (#31)"
+      }
     },
     {
       "local": "schemas/versions.json",
       "upstream": "schemas/versions.json",
-      "size": 1156,
-      "sha256": "a570c2a5b742e02ecfec5ebc548775092e4ebc51bd272fef164d26b11efc9e61"
+      "size": 1241,
+      "sha256": "7535e3569ce4157b22f14b9cd89dc98612b4e90cf553ef0a3250f5811529ce62"
     }
   ],
   "imports": [
     {
       "upstream": "docs/JSONLD.md",
       "sha256": "f90591ba6df73db9f0a59966120cf93fc3c53333a4f32fc75749b381a6ebca15",
-      "note": "recorded for reference; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
+      "note": "recorded for reference at the v0.6.0 pin; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
     },
     {
       "upstream": "docs/MICRODATA.md",
-      "sha256": "fc38fe6f23f25e33036557206924acd7e9363d0fd4f2d04422ee73dcdb1043d9",
-      "note": "recorded for reference; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
+      "sha256": "bfde6807f37509e3086bc2f27776e15cc6631439c7eb66d6f28c25448a6773b5",
+      "note": "recorded for reference at the v0.6.0 pin; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
     },
     {
       "upstream": "docs/FHGFF3.md",
-      "sha256": "cc30f81f5c98c61a20a223566757d735c29a9abc775e3955f6b5e78a3ec45ddb",
-      "note": "recorded for reference; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
+      "sha256": "243c2cff85d5b62721555f32c530a855238a541932b9e6acdd921d744c62c032",
+      "note": "recorded for reference at the v0.6.0 pin; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
     },
     {
       "upstream": "conformance/manifest.json",
-      "sha256": "8ab8f7f4ee592573650973d30dc3e422c22b62b08c6b0b9f7839e12c5e4169ea",
+      "sha256": "cdbb79b1fbfda52b27a9f54b73d3bae1efb662efcbb4c41ba02b9e3be40a51e1",
       "note": "the complete family manifest; this tree owns its own FHP package manifest (Q4) and runs the family one from the pinned shared tree via .github/workflows/shared-parity.yml"
     },
     {
       "upstream": "fhr.json",
       "sha256": "694ab5afaf8c3743eacf9e2aacb5551f7cbe37073b6f4afc3ae4a65b47f9d4df",
-      "note": "recorded for reference; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
+      "note": "recorded for reference at the v0.6.0 pin; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
     },
     {
       "upstream": "fhgff3.json",
-      "sha256": "20ce320f5d706f11ed21cdece4dfb56e3568b50be126e25b4016f46f2e8e416c",
-      "note": "recorded for reference; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
+      "sha256": "1942be4cefc8b3a2537942c2252b45fbcef87a5532486e4fd0f5d4c540e0fbf9",
+      "note": "recorded for reference at the v0.6.0 pin; this tree keeps the pre-v0.5.0 copy under legacy (Q2-gated), not vendored at these bytes"
     }
   ],
   "pinned": [
@@ -628,7 +684,7 @@
     },
     {
       "path": ".github/schema-baseline.json",
-      "note": "FHR drift baseline for the frozen copy (Q2)"
+      "note": "FHR drift baseline for the frozen copy (Q2). Its $id was retargeted 2026-11-16 from https://raw.githubusercontent.com/FAIR-bioHeaders/FHR-Specification/main/fhr.json - a floating branch on the legacy FHR development repository, and not even this document: the URL serves FHR 2.1 (10,295 bytes) while this snapshot holds the canonicalized FHR 1 bytes (7,112, sha256 e3d3843e1a1646e1...) - to the w3id alias of tag v0.3.1, the newest release whose bytes equal this snapshot (FHP-Specification#31 acceptance item 5, class rule FAIR-bioHeaders-Specification#241). Measurements, the form decision and the untouched fhp/fhgff3 baselines: .github/schema-baseline-refs.json, guarded by tests/test_schema_baseline_refs.py. The pair is not a CI gate here (Q2 retired it), so check_schema_drift.py --schema fhr.json now reports exactly one intentional pointer, /$id: the $id inside the frozen fhr.json bytes is immutable upstream release material and is deliberately not rewritten by this development repository"
     },
     {
       "path": ".github/schema-baseline-fhgff3.json",
@@ -666,11 +722,11 @@
     },
     {
       "path": "SECURITY.md",
-      "note": "byte-identical to shared v0.5.0; guidance copy"
+      "note": "byte-identical to shared v0.5.0 and v0.6.0; guidance copy"
     },
     {
       "path": "LICENSE",
-      "note": "byte-identical to shared v0.5.0; MPL-2.0 grant"
+      "note": "byte-identical to shared v0.5.0 and v0.6.0; MPL-2.0 grant"
     },
     {
       "path": "Diagram.svg",
@@ -738,7 +794,15 @@
     },
     {
       "path": ".github/schema-baseline-fhp.json",
-      "note": "FHP drift baseline (regenerated with the 1.1 sync in this PR)"
+      "note": "FHP drift baseline (regenerated for FHP 1.2 with the v0.6.0 contract re-pin, FHP-Specification#32)"
+    },
+    {
+      "path": ".github/schema-baseline-refs.json",
+      "note": "reference-form record for the three .github schema baselines: the #31 item 5 ruling on the FHR baseline's $id, the tag-to-commit resolutions it rests on, and the documented disposition of the fhp/fhgff3 baselines. Provenance data, not a schema baseline: it carries no $id and no validation constraints, and tests/test_schema_baseline_refs.py reads it as its authority"
+    },
+    {
+      "path": "tests/test_schema_baseline_refs.py",
+      "note": "guard for that record and for the FHR baseline's reference form (#31 item 5, #241): keeps the retargeted $id immutable, keeps the baseline equal to the frozen fhr.json modulo $id, pins the one intentional /$id drift pointer, and pins the known-exception list for the two branch-valued $id fields this PR deliberately left alone"
     },
     {
       "path": ".github/workflows/",
@@ -834,15 +898,15 @@
     },
     {
       "path": "conformance/manifest.json",
-      "note": "FHP-owned manifest (Q4): every fhp-fasta vector of the pinned v0.5.0 line, the FHP-owned fhp-fasta-author-bad-name-type vector, and the shared FASTA-container vectors; generated by scripts/make_conformance.py; the family manifest is not maintained here"
+      "note": "FHP-owned manifest (Q4): every fhp-fasta vector of the pinned v0.6.0 release, the FHP-owned fhp-fasta-author-bad-name-type vector, and the shared FASTA-container vectors; generated by scripts/make_conformance.py; the family manifest is not maintained here"
     },
     {
       "path": "conformance/invalid/fhp-fasta-author-bad-name-type.fhp.fasta",
-      "note": "FHP-owned vector: this repository's local addition to the fhp-fasta set, absent from the shared manifest; still rejected by fhp.json 1.1 and the fair-bioheaders 0.9.0 reader"
+      "note": "FHP-owned vector: this repository's local addition to the fhp-fasta set, absent from the shared manifest; still rejected by fhp.json (1.2) and by the fair-bioheaders 0.12.0 reader"
     },
     {
       "path": "scripts/make_conformance.py",
-      "note": "FHP-owned conformance package generator (Q4): the shared v0.5.0 fhp-fasta builders plus this tree's FASTA-container generation"
+      "note": "FHP-owned conformance package generator (Q4): the shared v0.6.0 fhp-fasta builders plus this tree's FASTA-container generation"
     },
     {
       "path": "scripts/check_conformance.py",
@@ -851,6 +915,26 @@
     {
       "path": "tests/test_conformance.py",
       "note": "FHP-owned conformance package tests (Q4)"
+    },
+    {
+      "path": "examples/fhp/dmel-chr4/",
+      "note": "real-data example fixture (#29): the chromosome 4 subset of Drosophila melanogaster GCF_000001215.4 as an FHR 2.1 parent, its 298 chr4 protein records as an FHP 1.2 child, the metadata inputs and the derivation script. Headers were written by the released fair-bioheaders 0.11.0, never by hand; provenance, probes and digests are in examples/fhp/dmel-chr4/README.md. Pilot/teaching artifact, not a production reference, and not a conformance vector: conformance/ and its manifest are untouched."
+    },
+    {
+      "path": "tests/test_dmel_chr4_fixture.py",
+      "note": "standard-library integrity checks for the #29 fixture: both checksums recomputed from the committed bytes, the FHP derivedFrom digest compared against the recomputed parent checksum, and the measured record/base/masking counts the headers assert"
+    },
+    {
+      "path": "docs/FHP-PEFF.md",
+      "note": "FHP-owned PEFF interoperability study (#20); no shared contract changes."
+    },
+    {
+      "path": "studies/peff/",
+      "note": "FHP-owned synthetic PEFF placement study, external-reader probes and captured evidence (#20); not conformance vectors."
+    },
+    {
+      "path": "tests/test_peff_study.py",
+      "note": "FHP-owned integrity and observation checks for the PEFF study (#20)."
     }
   ]
 }

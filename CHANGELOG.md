@@ -2,6 +2,168 @@
 
 ## Unreleased
 
+- **PEFF study pins are checked before anything runs; drift-check defaults are
+  safe.** `studies/peff/run.py` now takes the downloaded validator archive,
+  checks its size and SHA-256 against `sources.json` before extracting it itself,
+  checks the extracted `validatePEFF` and `PSI-MOD.obo` digests, requires the
+  pinned Perl `JSON` 4.11 module, and refuses a Comet binary that is not inside a
+  clean checkout of the pinned commit (`--comet-sha256` can pin one build). The
+  README recipe uses a private directory instead of `/tmp`, a portable
+  `sha256sum`/`shasum` check, `pip --require-hashes` with the new
+  `studies/peff/requirements.txt`, and a digest-checked JSON 4.11 tarball; the
+  docs note that the Comet column shows payload survival and cannot distinguish
+  placements. `scripts/check_schema_drift.py` with no arguments now checks the
+  FHP pair CI gates, and `--update` refuses to rewrite the frozen FHR and FHGFF3
+  baselines (#36). AGENTS.md ports the shared "real-data cases" paragraph
+  (FAIR-bioHeaders-Specification e11a9bf) and restores the required-fields
+  sentence in a form true for this tree.
+
+- **Full-package resync to shared v0.6.0; toolkit pin 0.12.0.** `provenance.json`
+  `source` is now the shared v0.6.0 release commit `0ae18b00` (tag `v0.6.0`),
+  closing the re-pin task #31 left open: `docs/FHP.md` (FHP `1.2`, the corrected
+  F-01 bullet), `docs/SCHEMA-VERSIONS.md` (the v0.6.0 row, the dotted-version rule
+  and V7), the shared `examples/fhp/` copies (FHP `1.2`) and every `fhp-fasta`
+  vector are the v0.6.0 release bytes. Only the plain `schemas/shared.yaml` (read
+  by the frozen FHGFF3 generation) and the immutable `fhp-v0.5.0.json` release pin
+  keep a per-entry override to v0.5.0; the `e1e5998` companion pin retired. The
+  five `fhp-fasta-busco-lineage-*` vectors joined the FHP-owned package with the
+  shared `converterResults` expectation, which `scripts/check_conformance.py` now
+  honours, and V7 joined its rule list; the package is 82 vectors. CI installs
+  `fair-bioheaders[jsonld]==0.12.0` (its `fhp-1.2.json` is byte-identical to
+  `fhp.json`) instead of 0.9.0, the `shared-conformance` job therefore runs the
+  family manifest at v0.6.0, and the released toolkit now also validates
+  `examples/fhp/dmel-chr4/`. `scripts/check_shared_parity.py --upstream` checks
+  that `source.tag` resolves to `source.commit`, and its tests read the pin
+  instead of restating `v0.5.0`. The FHP JSON-LD and microdata example fixtures
+  were regenerated for FHP `1.2`; the test-only microdata reader gained v0.4.2,
+  and `docs/FHP-MICRODATA.md` lists the releases it carries and the shared M5
+  `x-` rejection. No contract changes.
+
+- Document FHP/PEFF scope, a conditional crosswalk with information loss, and
+  pinned placement experiments for #20. Synthetic payload-preserving fixtures
+  distinguish reader acceptance from PEFF validity; no contract changes.
+
+- **Reference form (#31 item 5, maintainer ruling 2026-11-16): the FHR review
+  baseline no longer cites a floating branch on the legacy development
+  repository.** `.github/schema-baseline.json` carried
+  `$id: https://raw.githubusercontent.com/FAIR-bioHeaders/FHR-Specification/main/fhr.json`.
+  Measured 2026-11-16, that URL answers 200 with the **current** released
+  contract — FHR 2.1, 10,295 bytes, sha256 `694ab5afaf8c3743…`, byte-identical
+  to `FAIR-bioHeaders-Specification` `v0.6.0` and `main` — while this baseline
+  snapshots **FHR 1** (7,112 bytes, sha256 `e3d3843e1a1646e1…`, equal to `fhr.json`
+  here and to the shared tree at tags v0.3.0 and v0.3.1). So the defect was the
+  reference form *and* a document mismatch, not a wrong contract version. The
+  field now reads `https://w3id.org/fair-bioheaders/fhr/v0.3.1`: the publication
+  authority, an immutable tag, and — verified by following the alias (302 →
+  `v0.3.1/fhr.json` → 200, digest match; control `…/fhr/v9.9.9` 302s too and only
+  fails at the end of its chain, so a 302 alone is not evidence) — the bytes this
+  snapshot actually holds. Pointing it at the *current* release instead would have
+  asserted an identity whose bytes differ, which #241 forbids in the other
+  direction. The w3id form was chosen over the tag-anchored raw URL because
+  nothing in this tree dereferences an `$id` (all `$ref`s internal; every
+  validator is built from locally read bytes without a resolver; the Python under
+  `scripts/` and `tests/` imports no HTTP client — urllib, requests, httpx,
+  socket: no matches; and selection rules V1–V6 match strings rather than
+  fetching) and `docs/SCHEMA-VERSIONS.md` tells writers to pin exactly these bytes
+  with `https://w3id.org/fair-bioheaders/fhr/v0.3.1` (`[V3]` ≡ `[V2]`; the same
+  document fixes the tag choice: "v0.3.0 and v0.3.1 publish the same FHR schema;
+  v0.3.1 is named as the later release").
+  `.github/schema-baseline-refs.json` records the old→new value, the tag→commit
+  resolutions (`v0.3.1` → `378b534dda9c1d759f25b4b32287172402492233`,
+  `v0.6.0` → `0ae18b00ee4bd71ab2dc28bae706b0f9d195076b`), the measured release
+  line, the cross-repository sweep and the follow-up list;
+  `tests/test_schema_baseline_refs.py` (14 tests) guards it. No schema content,
+  contract version or released byte changed: `fhp.json` remains byte-identical to
+  the released `v0.6.0` contract (24,681 bytes, `92a0b3cbcfe69939…`) and `fhr.json`
+  keeps its immutable upstream `$id`, which is why the retired FHR drift pair now
+  reports exactly one intentional pointer, `/$id` (the CI gate runs the FHP pair,
+  unchanged and green). FHT and FHGM are untouched and remain drafts (rule V7).
+
+- **Contract re-sync (#31): this tree now carries the FHP 1.2 line, released in
+  FAIR-bioHeaders-Specification v0.6.0.** FHP `1.2` is the dotted BUSCO dataset
+  versions change (FAIR-bioHeaders-Specification#170): `Completeness.lineageDataset`
+  admits dot-separated numeric version components (`enterobacterales_odb12.2`),
+  and records that state `schemaVersion` `"1.0"` or `"1.1"` keep the
+  single-integer suffix they were validated with, so every older record keeps its
+  exact outcome. The release is additive; no field, requiredness or meaning
+  changes and no new version is created here. Previously `fhp.json` and
+  `fhp_linkml.yml` capped `schemaVersion` at `1.1` — uniformly, model and
+  generated copy, which is why the self-consistency gates passed — and this
+  repository therefore rejected the contract it owns and could not validate the
+  #30 chr4 fixture through its own gates.
+  The remedy advanced the model, not the artifact: `fhp_linkml.yml` carries the
+  v0.6.0 model bytes (schemaVersion enum with `1.2` and the released
+  description), the `Completeness` delta arrives as a new vendored
+  `schemas/shared-v0.6.yaml` snapshot reached by a second machine-checkable
+  import-retarget (the plain `schemas/shared.yaml` stays at v0.5.0 because the
+  frozen FHGFF3 1.0 compatibility copy is generated from it — Q2),
+  `schemas/versions.json` is the v0.6.0 registry, and
+  `json-schema-generator.py` gains the shared v0.6.0 generator's #170
+  version-gated lineage rules on the FHP path. `fhp.json` was regenerated
+  (`python json-schema-generator.py --type fhp --output fhp.json`, one command)
+  and is **byte-identical to the released
+  `FAIR-bioHeaders-Specification` `v0.6.0/fhp.json`**
+  (sha256 `92a0b3cbcfe69939ebfaac69f0c5958ce426c005873efe8d3e3eb0fc0dab6de5`,
+  `cmp` against the tag's bytes silent): the updated model, shared snapshot and
+  generator rules now reproduce the released contract exactly.
+  `provenance.json` re-pins the contract chain — `fhp.json`, `fhp_linkml.yml`,
+  `schemas/shared-v0.6.yaml`, `schemas/versions.json` — and the new immutable
+  `tests/fixtures/releases/fhp-v0.6.0.json` release pin to the shared v0.6.0
+  release commit `0ae18b00ee4bd71ab2dc28bae706b0f9d195076b` through per-entry
+  `commit` overrides that `scripts/make_provenance.py` reproduces exactly (the
+  shared-parity workflow's regeneration step still passes); other copied paths
+  retain their existing package or companion pins, and the pinned/legacy FHR and
+  FHGFF3 fixtures retain their historical revisions. `fhpContract` records FHP
+  `1.2` at v0.6.0. The regression guard against a
+  reopened lag is `tests/test_fhp_jsonld.py::ReleasedContractTests`: the working
+  `fhp.json` must equal the release pin's bytes with the v0.6.0 digest, the
+  pin's provenance entry must name the v0.6.0 commit, and
+  `scripts/check_shared_parity.py --upstream` (CI) verifies that pin against the
+  shared repository's tag bytes.
+  Tests: the enum rejection of `"1.2"` became an acceptance, `"1.3"` is the new
+  unreleased-minor rejection, new cases cover the version-gated dotted-lineage
+  rule and the immutable-release fixture chain, `tests/fhp_microdata.py` gains
+  the `v0.6.0` release, and `tests/test_dmel_chr4_fixture.py` now validates the
+  chr4 FHP header against the working contract — the #29 fixture passes this
+  repository's own gates (measured: `Ran 13 tests ... OK`, 0 schema errors).
+  Conformance is unchanged at 77 vectors (45 `fasta`, 32 `fhp-fasta`) with
+  identical bytes; `check_linkml`, `check_schema_drift`, `check_shared_parity`,
+  `check_conformance --schema` and the `fair-bioheaders` 0.9.0 converter lane
+  pass before and after. The FHP JSON-LD vocabulary picks up the two released
+  `Completeness` descriptions through `make_jsonld.py` regeneration; the context
+  and example serializations are byte-unchanged.
+
+- Add the first real-data FHP example pair, `examples/fhp/dmel-chr4/`
+  ([#29](https://github.com/FAIR-bioHeaders/FHP-Specification/issues/29)): the
+  chromosome 4 record (`NC_004353.4`, 1,348,131 bases) of *Drosophila
+  melanogaster* `GCF_000001215.4` "Release 6 plus ISO1 MT" as an FHR 2.1 parent,
+  and the 298 protein records that this delivery's `genomic.gff` places on that
+  molecule as an FHP 1.2 child citing the parent's computed checksum through
+  `derivedFrom` (`translatedFrom`). Both headers were written by the released
+  `fair-bioheaders` 0.11.0 (`bioheaders combine`) against the released v0.6.0
+  contracts; no checksum was written by hand. `README.md` in that directory
+  records the NCBI probes, the SHA-256 of every source file used, the selection
+  rule with its measured count, the masking measurement (374,633 of 1,331,131
+  ACGT characters lower case; 17,000 `N` equal to the one spanned gap NCBI
+  reports), the `verify`/`verify-links` output and an independent standard-library
+  re-derivation of the checksums, including the false-provenance control where a
+  valid parent digest for a different file still verifies but fails
+  `verify-links`. `derive_chr4.py` reproduces the sequence inputs from the
+  delivery, `tests/test_dmel_chr4_fixture.py` keeps the pair honest in CI, and
+  `provenance.json` classifies the directory as FHP-owned.
+  This is an example, not a conformance vector: `conformance/` and its manifest
+  are unchanged (77 vectors before and after), the sequence bytes are the NCBI
+  delivery and are not relicensed, and the fixture is a pilot/teaching artifact —
+  a production protein set links the whole-assembly FHR, not a single-chromosome
+  subset. Because this tree's pinned contracts are still FHP 1.1 and the frozen
+  FHR 1.0 copy (shared v0.5.0), the repository's own example gate cannot validate
+  a 1.2/2.1 header yet; the fixture therefore lives in a subdirectory that
+  `scripts/validate_examples.py` does not read, and `.gitattributes` now keeps
+  `examples/fhp/**` byte-exact. Closing that gap is the recorded resync, not an
+  edit to a digest-pinned copy. (Superseded in part by #31 above: the FHP side
+  is since validated by this repository's own gates; the FHR side still is not,
+  the local `fhr.json` remaining the frozen FHR 1.0 compatibility copy.)
+
 - Bring the JSON-LD hardening of FAIR-bioHeaders-Specification v0.4.2 into
   docs/JSONLD.md: J3 accepts only the FHR JSON-LD context (and no `@nest`), J5/J7
   follow the link-scheme rule R14 of the canonical FORMAT.md, and new rule J8 escapes
@@ -68,32 +230,23 @@
   unchanged; `--check` covers the new files), and the reference FHP writer/canonical
   reader. The writer types inlined objects recursively, so
   `derivedFrom[].accessionID` gets the same `PropertyValue` class as the root
-<<<<<<< HEAD
-  `accessionID`, while array order and absent optional children are preserved.
-  `tests/test_fhp_jsonld.py` checks typed round trips, ordered authors, nested
-  `source`/`derivedFrom`, a parent-accession `derivedFrom[].accessionID` case in both
-  the writer and the PyLD processor round trip, scalar types, absent optional fields,
-  unknown-context and unsupported-`@version` rejection, offline operation and the
-  vocabulary ownership split. `docs/FHP.md` and `docs/JSONLD.md` state the draft
-  status, that the runtime reader/writer is coordinated with
-  FAIR-bioHeaders-Tools#58, the pinned shared-vocabulary revision, and that canonical
-  JSON-LD is loss-preserving while the schema.org export is one-way. FHP 1.0 is
-  released; the context and terms are published through
-  FAIR-bioHeaders-Specification#107. No toolkit support or adoption is claimed.
-=======
-  `accessionID`, and a supplied `nameType` selects the author `@type`. The reader
-  validates the expected nested `@type` instead of stripping any type.
-  `tests/test_fhp_jsonld.py` checks typed round trips against the pinned released
-  `fhp.json`, ordered authors, nested `source`/`derivedFrom`, scalar types (including
-  the string `"1.0"`), absent optional fields, unknown-context and
-  unsupported-`@version` rejection, wrong nested types, offline operation and the
-  vocabulary ownership split. `docs/FHP.md` and `docs/JSONLD.md` state the released
-  contract, the pin and the ownership split, that the runtime reader/writer is
-  coordinated with FAIR-bioHeaders-Tools#58, and that canonical JSON-LD is
-  loss-preserving while the schema.org export is one-way. Publication of the new
-  files goes through FAIR-bioHeaders-Specification#107. No toolkit support or
-  adoption is claimed.
->>>>>>> 5cf0613 (Align the FHP JSON-LD context with released FHP 1.0)
+  `accessionID`, while array order and absent optional children are preserved, and a
+  supplied `nameType` selects the author `@type` (a supplied DataCite `nameType` wins
+  over the identifier). The reader validates the expected nested `@type` instead of
+  stripping any type. `tests/test_fhp_jsonld.py` checks typed round trips against the
+  pinned released `fhp.json`, ordered authors, nested `source`/`derivedFrom`, a
+  parent-accession `derivedFrom[].accessionID` case in both the writer and the PyLD
+  processor round trip, scalar types (including the string `"1.0"`), absent optional
+  fields, unknown-context and unsupported-`@version` rejection, wrong nested types,
+  offline operation and the vocabulary ownership split. `docs/FHP.md` states the
+  released contract; `docs/JSONLD.md` heads its FHP section "(draft)", which refers to
+  the JSON-LD context and not to the contract. Both state the pin, the vocabulary
+  ownership split, that the runtime reader/writer is coordinated with
+  FAIR-bioHeaders-Tools#58, and that canonical JSON-LD is loss-preserving while the
+  schema.org export is one-way. The FHP contract line at this point was 1.0 (this tree
+  now carries the 1.2 line, see the v0.6.0 entry above); publication of the context
+  and terms is coordinated through FAIR-bioHeaders-Specification#107. No toolkit
+  support or adoption is claimed.
 - Rename the repository from `FHR-Specification` to `FAIR-bioHeaders-Specification`
   (#108). It holds the released specifications for every header type; each type is
   developed in its own repository (a new `FHR-Specification` for FHR). Links and

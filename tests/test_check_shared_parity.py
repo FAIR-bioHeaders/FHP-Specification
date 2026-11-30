@@ -4,9 +4,11 @@
 """Tests for scripts/check_shared_parity.py (standard library only)."""
 
 import hashlib
+import copy
 import json
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -26,12 +28,39 @@ class ProvenanceShapeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.prov = parity.load_provenance()
 
-    def test_pinned_source_is_the_v050_release_commit(self):
+    def test_pinned_source_is_the_generator_default_and_the_fhp_release(self):
+        """The package pin is read, not restated: provenance.json's source must
+        be the commit scripts/make_provenance.py regenerates from by default
+        (the shared-parity workflow compares the two), name its tag as ref,
+        and be the release whose FHP contract this tree serves. The upstream
+        check (check_shared_parity.py --upstream) resolves the tag to the
+        commit."""
+        import make_provenance
         source = self.prov["source"]
-        self.assertEqual(source["commit"],
-                         "170e677fbb6726a3f765373dbe1f214820000be7")
-        self.assertEqual(source["tag"], "v0.5.0")
-        self.assertEqual(self.prov["fhpContract"]["schemaVersion"], "1.1")
+        self.assertEqual(source["commit"], make_provenance.DEFAULT_COMMIT)
+        self.assertRegex(source["commit"], r"^[0-9a-f]{40}$")
+        self.assertRegex(source["tag"], r"^v\d+\.\d+\.\d+$")
+        self.assertEqual(source["ref"], source["tag"])  # released material: never main
+        self.assertEqual(source["tag"], self.prov["fhpContract"]["sharedRelease"])
+        self.assertEqual(self.prov["fhpContract"]["w3id"],
+                         "https://w3id.org/fair-bioheaders/fhp/" + source["tag"])
+
+    def test_only_the_frozen_entries_override_the_package_commit(self):
+        """After the full-package resync every copied entry takes source.commit
+        except the two kept at the previous release: the plain
+        schemas/shared.yaml the frozen FHGFF3 generation reads, and the
+        immutable fhp-v0.5.0.json release pin."""
+        import make_provenance
+        by_local = {e["local"]: e for e in self.prov["copied"]}
+        overridden = {local: e["commit"] for local, e in by_local.items() if "commit" in e}
+        self.assertEqual(overridden, {
+            local: make_provenance.V050_COMMIT for local in make_provenance.V050_NOTES})
+        for local in ("fhp.json", "fhp_linkml.yml", "schemas/shared-v0.6.yaml",
+                      "schemas/versions.json", "docs/FHP.md",
+                      "docs/SCHEMA-VERSIONS.md",
+                      "examples/fhp/rich-predicted.fhp.yaml",
+                      "tests/fixtures/releases/fhp-v0.6.0.json"):
+            self.assertNotIn("commit", by_local[local], local)
 
     def test_adjusted_entries_record_both_digests(self):
         for entry in self.prov["copied"]:
@@ -46,11 +75,65 @@ class ProvenanceShapeTests(unittest.TestCase):
         self.assertEqual(errors, [], "recorded digests drifted")
         self.assertEqual(parity.check_extras(self.prov, listed), [])
 
-    def test_companion_entry_points_at_the_post_tag_fix(self):
-        by_local = {e["local"]: e for e in self.prov["copied"]}
-        rich = by_local["examples/fhp/rich-predicted.fhp.yaml"]
-        self.assertEqual(rich["commit"],
-                         "e1e5998709a6df922b83bb89e6a2bf5c5d27d87d")
+    def test_every_shared_fhp_fasta_vector_is_copied(self):
+        """M1: the five fhp-fasta-busco-lineage-* vectors of v0.6.0 are copied
+        and listed in the FHP-owned manifest with their converterResults."""
+        copied = {e["local"] for e in self.prov["copied"]}
+        manifest = json.loads((ROOT / "conformance/manifest.json").read_text())
+        ids = {v["id"]: v for v in manifest["vectors"]}
+        for name in ("dotted", "trailing-dot", "leading-dot", "letter-component",
+                     "uppercase"):
+            vector = ids[f"fhp-fasta-busco-lineage-{name}"]
+            self.assertIn("conformance/" + vector["file"], copied)
+        self.assertEqual(ids["fhp-fasta-busco-lineage-dotted"]["converterResults"],
+                         ["valid", "unsupported-version"])
+
+
+class MalformedProvenanceTests(unittest.TestCase):
+    def test_bad_declarations_are_reported_before_file_access(self):
+        original = parity.load_provenance()
+        cases = []
+        for key, value in [('copied', {}), ('source', None), ('owned', 4)]:
+            changed = copy.deepcopy(original)
+            changed[key] = value
+            cases.append(changed)
+        for key, value in [('local', '../outside'), ('size', True), ('sha256', 'bad'),
+                           ('upstream', '/absolute'), ('commit', 'main')]:
+            changed = copy.deepcopy(original)
+            changed['copied'][0][key] = value
+            cases.append(changed)
+        for changed in cases:
+            with self.subTest(changed=changed.get('source')):
+                with self.assertRaises(ValueError):
+                    parity.validate_provenance(changed)
+
+    def test_cli_load_failure_has_a_named_provenance_diagnostic(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            file = Path(temporary) / 'provenance.json'
+            file.write_text('{"source": null}')
+            with mock.patch.object(parity, 'PROVENANCE', file):
+                with self.assertRaisesRegex(SystemExit, 'cannot read valid provenance'):
+                    parity.load_provenance()
+
+    def test_upstream_blob_reads_ignore_replacement_objects(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'user.name=Fixture',
+                    '-c', 'user.email=fixture@example.invalid', '-C', str(repo), *args],
+                    stderr=subprocess.DEVNULL)
+            git('init', '-q')
+            file = repo / 'payload'
+            file.write_bytes(b'original')
+            git('add', 'payload')
+            git('commit', '-q', '-m', 'original')
+            original = git('rev-parse', 'HEAD').decode().strip()
+            file.write_bytes(b'replaced')
+            git('commit', '-qam', 'replacement')
+            replacement = git('rev-parse', 'HEAD').decode().strip()
+            git('replace', original, replacement)
+            self.assertEqual(git('show', original + ':payload'), b'replaced')
+            self.assertEqual(parity.git_show(repo, original, 'payload'), b'original')
 
 
 class PinnedSectionTests(unittest.TestCase):
@@ -104,6 +187,18 @@ class PinnedSectionTests(unittest.TestCase):
 
 
 class AdjustmentTests(unittest.TestCase):
+    def test_malformed_adjustment_cannot_silently_drop_replacements(self):
+        for adjustment in [
+            {"kind": "import-retarget", "from": ["a", "b"], "to": ["A"]},
+            {"kind": "import-retarget", "from": "a", "to": ["A"]},
+            {"kind": "import-retarget", "from": [], "to": []},
+            {"kind": "import-retarget", "from": ["a"], "to": [None]},
+            {"kind": "provenance-header", "header": None},
+            None,
+        ]:
+            with self.subTest(adjustment=adjustment), self.assertRaises(ValueError):
+                parity.apply_adjustment(b"a b", adjustment)
+
     def test_provenance_header_is_prepended(self):
         adjustment = {"kind": "provenance-header", "header": "# pin\n"}
         self.assertEqual(parity.apply_adjustment(b"payload\n", adjustment),
@@ -119,6 +214,17 @@ class AdjustmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parity.apply_adjustment(b"a\n- schemas/core\nb\n- schemas/core\n",
                                     adjustment)
+
+    def test_import_retarget_accepts_several_pairs(self):
+        """#31: the FHP model retargets both vendored imports."""
+        adjustment = {"kind": "import-retarget",
+                      "from": ["- schemas/core\n", "- schemas/shared\n"],
+                      "to": ["- schemas/core-v0.5\n", "- schemas/shared-v0.6\n"]}
+        out = parity.apply_adjustment(
+            b"imports:\n- schemas/core\n- schemas/shared\n", adjustment)
+        self.assertEqual(out, b"imports:\n- schemas/core-v0.5\n- schemas/shared-v0.6\n")
+        with self.assertRaises(ValueError):
+            parity.apply_adjustment(b"imports:\n- schemas/core\n", adjustment)
 
     def test_unknown_kind_is_rejected(self):
         with self.assertRaises(ValueError):
