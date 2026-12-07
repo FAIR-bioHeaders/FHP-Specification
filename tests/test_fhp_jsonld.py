@@ -15,6 +15,7 @@ fetched from the network.
 
 import copy
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -989,8 +990,8 @@ class HugeIntegerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.record = json.loads((HUGE_INTEGER_FIXTURE / "record.fhp.json").read_text(
-            encoding="utf-8"))
+        cls.record = make_jsonld.load_fhp_json((HUGE_INTEGER_FIXTURE / "record.fhp.json")
+                                               .read_text(encoding="utf-8"))
         cls.text = (HUGE_INTEGER_FIXTURE / "expected.fhp.jsonld").read_text(encoding="utf-8")
         cls.document = json.loads(cls.text)
         cls.residues = cls.record["sequenceStats"]["totalResidues"]
@@ -1089,6 +1090,87 @@ class HugeIntegerTests(unittest.TestCase):
                                  {"documentLoader": fhp_loader})
         back = make_jsonld.fhp_canonical_record(compacted, warn=lambda message: None)
         self.assertTrue(equal(back, self.record), json.dumps(back, indent=1)[:2000])
+
+
+HUGE_INTEGER_5000_FIXTURE = ROOT / "tests" / "fixtures" / "fhp" / "jsonld" / "huge-integer-5000"
+
+
+class OnDiskLongIntegerTests(unittest.TestCase):
+    """Review of #50: a 5,000-digit integer read from a fixture file, past CPython's
+    default 4,300-digit int/str limit, through generation and --check."""
+
+    def setUp(self):
+        get = getattr(sys, "get_int_max_str_digits", None)
+        self.limit = get() if get is not None else None
+
+    def tearDown(self):
+        # The loader must never change the process-wide limit.
+        get = getattr(sys, "get_int_max_str_digits", None)
+        self.assertEqual(get() if get is not None else None, self.limit)
+
+    def record_text(self):
+        return (HUGE_INTEGER_5000_FIXTURE / "record.fhp.json").read_text(encoding="utf-8")
+
+    def test_the_fixture_is_past_the_default_limit(self):
+        if self.limit in (None, 0):
+            self.skipTest("this interpreter has no int/str digit limit")
+        self.assertLess(self.limit, 5000)
+        with self.assertRaises(ValueError):
+            json.loads(self.record_text())
+
+    def test_exact_loader_reads_it(self):
+        record = make_jsonld.load_fhp_json(self.record_text())
+        residues = record["sequenceStats"]["totalResidues"]
+        self.assertIs(type(residues), int)
+        self.assertEqual(residues, 10 ** 5000 - 1)
+        self.assertEqual(record["sequenceStats"]["sequenceCount"], 147520)
+        self.assertIsInstance(record["completeness"]["total"], int)
+
+    def test_generation_reads_the_fixture_from_disk(self):
+        outputs = make_jsonld.fhp_fixture_outputs()
+        path = HUGE_INTEGER_5000_FIXTURE / "expected.fhp.jsonld"
+        self.assertIn(path, outputs)
+        self.assertEqual(outputs[path], path.read_text(encoding="utf-8"))
+        document = json.loads(outputs[path])
+        self.assertEqual(document["sequenceStats"]["totalResidues"],
+                         {"@value": "9" * 5000, "@type": XSD + "integer"})
+        back = make_jsonld.fhp_canonical_record(document)
+        self.assertEqual(back, make_jsonld.load_fhp_json(self.record_text()))
+
+    def test_generation_and_check_from_a_fresh_directory(self):
+        """Copy the record alone into a temporary fixture tree, generate its expected
+        output from disk, then let --check's comparison read it back."""
+        import shutil
+        import tempfile
+
+        base = Path(tempfile.mkdtemp(dir=ROOT / "tests" / "fixtures" / "fhp"))
+        try:
+            case = base / "huge-integer-5000"
+            case.mkdir()
+            shutil.copyfile(HUGE_INTEGER_5000_FIXTURE / "record.fhp.json",
+                            case / "record.fhp.json")
+            with mock.patch.object(make_jsonld, "FHP_JSONLD_FIXTURES", base):
+                outputs = make_jsonld.fhp_fixture_outputs()
+                self.assertEqual(list(outputs), [case / "expected.fhp.jsonld"])
+                with mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+                    self.assertEqual(make_jsonld.check(outputs), 1)  # not written yet
+                for path, text in outputs.items():
+                    path.write_text(text, encoding="utf-8")
+                with mock.patch("sys.stdout"):
+                    self.assertEqual(make_jsonld.check(outputs), 0)
+            self.assertEqual((case / "expected.fhp.jsonld").read_bytes(),
+                             (HUGE_INTEGER_5000_FIXTURE / "expected.fhp.jsonld").read_bytes())
+        finally:
+            shutil.rmtree(base)
+
+    def test_command_line_check_reads_it_at_the_default_limit(self):
+        """--check --fhp in a fresh interpreter, with the default limit in force."""
+        env = {key: value for key, value in os.environ.items()
+               if key != "PYTHONINTMAXSTRDIGITS"}
+        result = subprocess.run([sys.executable, str(ROOT / "scripts/make_jsonld.py"),
+                                 "--check", "--fhp"],
+                                capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

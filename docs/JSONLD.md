@@ -216,7 +216,10 @@ number to a binary64 double, which fails for an integer beyond the finite range
   non-canonical, and the reader rejects it. The reader restores the exact integer wherever
   the value object appears; the record is then validated against `fhp.json` as usual, so
   one in a string field such as `proteome` is reported there. The reference writer and
-  reader convert through `decimal`, so Python's default 4300-digit limit does not apply.
+  reader convert through `decimal`, so Python's default 4300-digit limit does not apply, and
+  `scripts/make_jsonld.py` reads FHP JSON records (the examples and the round-trip fixtures)
+  with the same exact integer parser (`load_fhp_json`), without changing the process-wide
+  limit and without any float conversion.
 - A document written before this rule, with the integer as a bare JSON number, is still
   canonical and reads back to the same record. A JSON-LD processor cannot expand it.
 - The FHP context, the vocabulary and `fhp.json` are unchanged, and so is every document
@@ -227,7 +230,10 @@ A reader that predates this rule, such as the canonical FHP reader in fair-biohe
 and earlier, rejects a document that carries the typed literal as non-canonical. It never
 misreads one. The round-trip fixture is
 [`tests/fixtures/fhp/jsonld/huge-integer/`](../tests/fixtures/fhp/jsonld/huge-integer/), where
-`sequenceStats.totalResidues` and `source[0].sequenceCount` are 401-digit integers.
+`sequenceStats.totalResidues` and `source[0].sequenceCount` are 401-digit integers, and
+[`tests/fixtures/fhp/jsonld/huge-integer-5000/`](../tests/fixtures/fhp/jsonld/huge-integer-5000/),
+where `totalResidues` has 5,000 digits, past Python's default limit, so generation and
+`--check` read it from disk with the exact parser.
 `tests/test_fhp_jsonld.py` (`HugeIntegerTests`) checks the writer output, the exact canonical
 and PyLD expand/compact round trips, the strict spelling, and that older documents stay
 readable.

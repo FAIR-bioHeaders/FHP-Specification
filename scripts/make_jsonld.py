@@ -1118,6 +1118,17 @@ def _integer_value(text):
     return int(decimal.Decimal(text))
 
 
+def load_fhp_json(text):
+    """Parse FHP JSON with integers exact at any length (FORMAT.md R13).
+
+    ``json.loads`` converts an integer token with ``int()``, which stops at Python's
+    default 4300-digit limit; ``parse_int`` hands each token to the exact ``decimal``
+    parser instead. The process-wide limit (``sys.set_int_max_str_digits``) is never
+    changed, and no integer passes through a float.
+    """
+    return json.loads(text, parse_int=_integer_value)
+
+
 def fhp_exact_numbers(value):
     """``value`` with each integer outside the finite binary64 range as the
     writer's xsd:integer typed literal."""
@@ -1460,7 +1471,7 @@ def fhp_example_outputs(context=None):
         json_path = ROOT / "examples" / "fhp" / f"{stem}.fhp.json"
         yaml_path = ROOT / "examples" / "fhp" / f"{stem}.fhp.yaml"
         if json_path.exists():
-            record = json.loads(json_path.read_text(encoding="utf-8"))
+            record = load_fhp_json(json_path.read_text(encoding="utf-8"))
         else:
             record = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         outputs[ROOT / "examples" / "fhp" / f"{stem}.fhp.jsonld"] = \
@@ -1479,7 +1490,7 @@ def fhp_fixture_outputs(context=None):
     outputs = {}
     if FHP_JSONLD_FIXTURES.is_dir():
         for case in sorted(path for path in FHP_JSONLD_FIXTURES.iterdir() if path.is_dir()):
-            record = json.loads((case / "record.fhp.json").read_text(encoding="utf-8"))
+            record = load_fhp_json((case / "record.fhp.json").read_text(encoding="utf-8"))
             outputs[case / "expected.fhp.jsonld"] = fhp_jsonld_text(record, context)
     return outputs
 

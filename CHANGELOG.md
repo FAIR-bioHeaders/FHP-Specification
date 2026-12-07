@@ -11,7 +11,11 @@
   spelling stays non-canonical, and a bare JSON number is still read.
   `docs/JSONLD.md` (FHP section) states the rule. The new round-trip fixture
   `tests/fixtures/fhp/jsonld/huge-integer/` is generated and checked by
-  `make_jsonld.py --fhp`, and `tests/test_fhp_jsonld.py::HugeIntegerTests` covers it.
+  `make_jsonld.py --fhp`, and `tests/test_fhp_jsonld.py::HugeIntegerTests` covers it. A
+  second fixture, `huge-integer-5000/`, holds a 5,000-digit integer: `make_jsonld.py` reads
+  FHP JSON records with an exact integer parser (`load_fhp_json`, `json.loads` with a
+  `decimal` `parse_int`), so generation and `--check` read it from disk at Python's
+  default 4,300-digit limit, which is never changed (`OnDiskLongIntegerTests`).
   **Compatibility and versioning:** this is an additive binding change. Every document
   that was canonical stays canonical with the same meaning. Writer output changes only for
   records with such an integer, which a JSON-LD processor could not expand before. A reader
