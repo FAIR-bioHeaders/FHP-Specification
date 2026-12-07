@@ -1,5 +1,7 @@
 # FHP-Specification (FHP development)
 
+[![Shared specification DOI covering FHP](https://zenodo.org/badge/DOI/10.5281/zenodo.6762549.svg)](https://doi.org/10.5281/zenodo.6762549)
+
 Start with the [reader and maintainer guide](docs/WORKING-GUIDE.md) for
 setup, runnable checks, generator options and interpretation of results.
 
