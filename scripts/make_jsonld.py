@@ -951,8 +951,13 @@ def unmapped_keys(record, context=None):
     return found
 
 
-def is_canonical(document, context=None, known_urls=KNOWN_CONTEXT_URLS, loader=load_context):
-    """Rule J1: a bundled context, and no keyword but @type (and a root @id)."""
+def is_canonical(document, context=None, known_urls=KNOWN_CONTEXT_URLS, loader=load_context,
+                 integers=False):
+    """Rule J1: a bundled context, and no keyword but @type (and a root @id).
+
+    With ``integers`` (the FHP form), the writer's exact-huge-integer value object
+    is allowed too; the FHR path here is the frozen pre-R13 copy and keeps the default.
+    """
     if not isinstance(document, dict) or "@context" not in document:
         return False
     bundled = (loader() if context is None else context)["@context"]
@@ -966,6 +971,8 @@ def is_canonical(document, context=None, known_urls=KNOWN_CONTEXT_URLS, loader=l
         if isinstance(node, list):
             return all(plain(item, False) for item in node)
         if not isinstance(node, dict):
+            return True
+        if integers and fhp_is_integer_literal(node):
             return True
         for key, item in node.items():
             if key == "@type":
@@ -1080,8 +1087,60 @@ def fhp_load_context(url):
 
 
 def fhp_is_canonical(document, context=None):
-    """Rule J1 for FHP: the bundled FHP context, and no keyword but @type."""
-    return is_canonical(document, context, FHP_KNOWN_CONTEXT_URLS, load_fhp_context)
+    """Rule J1 for FHP: the bundled FHP context, and no keyword but @type, except
+    the writer's exact-huge-integer value object (FORMAT.md R13)."""
+    return is_canonical(document, context, FHP_KNOWN_CONTEXT_URLS, load_fhp_context,
+                        integers=True)
+
+
+# FORMAT.md R13 in the FHP form, as in the shared FHR canonical form (J1): an integer
+# literal is exact at any length. A JSON-LD processor converts a JSON number outside
+# the finite binary64 range to a double, which fails, so the writer writes such an
+# integer as an xsd:integer typed literal and the reader restores the exact integer.
+# Integers a finite binary64 can hold keep the ordinary JSON number form.
+FHP_XSD_INTEGER = XSD + "integer"
+_MAX_EXACT_DOUBLE = int(sys.float_info.max)
+
+
+def fhp_exact_numbers(value):
+    """``value`` with each integer outside the finite binary64 range as the
+    writer's xsd:integer typed literal."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        if abs(value) > _MAX_EXACT_DOUBLE:
+            return {"@value": str(value), "@type": FHP_XSD_INTEGER}
+        return value
+    if isinstance(value, list):
+        return [fhp_exact_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: fhp_exact_numbers(item) for key, item in value.items()}
+    return value
+
+
+def fhp_is_integer_literal(node):
+    """The writer's exact-huge-integer value object, and only its spelling: exactly
+    ``@value`` and ``@type``, the full xsd:integer IRI, and a decimal string without
+    a plus sign or leading zeros whose magnitude is above the finite binary64 range."""
+    if not isinstance(node, dict) or set(node) != {"@value", "@type"}:
+        return False
+    if node["@type"] != FHP_XSD_INTEGER or not isinstance(node["@value"], str):
+        return False
+    text = node["@value"]
+    if not re.fullmatch(r"-?[1-9][0-9]*", text):
+        return False
+    return abs(int(text)) > _MAX_EXACT_DOUBLE
+
+
+def _fhp_without_types(value):
+    """Set every @type aside and restore the exact integers (FHP reader)."""
+    if fhp_is_integer_literal(value):
+        return int(value["@value"])
+    if isinstance(value, dict):
+        return {key: _fhp_without_types(item) for key, item in value.items() if key != "@type"}
+    if isinstance(value, list):
+        return [_fhp_without_types(item) for item in value]
+    return value
 
 
 def _fhp_typed_node(kind, value):
@@ -1126,7 +1185,7 @@ def fhp_to_jsonld(record, context=None, warn=None):
         if key == "documentation" and is_absolute_url(value):
             document[URL_TERM] = value
         else:
-            document[key] = _fhp_typed(key, value)
+            document[key] = fhp_exact_numbers(_fhp_typed(key, value))
     return document
 
 
@@ -1254,7 +1313,7 @@ def fhp_canonical_record(document, warn=None, context=None):
             if not isinstance(item, str):
                 raise ValueError("JSON-LD subjectOf must be a string")
             key = "documentation"
-        record[key] = _without_types(item)
+        record[key] = _fhp_without_types(item)
     return record
 
 
@@ -1387,6 +1446,22 @@ def fhp_example_outputs(context=None):
             record = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         outputs[ROOT / "examples" / "fhp" / f"{stem}.fhp.jsonld"] = \
             fhp_jsonld_text(record, context)
+    return outputs
+
+
+# Round-trip fixtures of the FHP form that are not shared examples: each directory under
+# tests/fixtures/fhp/jsonld/ holds a record.fhp.json and the writer's expected.fhp.jsonld.
+FHP_JSONLD_FIXTURES = ROOT / "tests" / "fixtures" / "fhp" / "jsonld"
+
+
+def fhp_fixture_outputs(context=None):
+    """The canonical FHP JSON-LD of each round-trip fixture record."""
+    context = load_fhp_context() if context is None else context
+    outputs = {}
+    if FHP_JSONLD_FIXTURES.is_dir():
+        for case in sorted(path for path in FHP_JSONLD_FIXTURES.iterdir() if path.is_dir()):
+            record = json.loads((case / "record.fhp.json").read_text(encoding="utf-8"))
+            outputs[case / "expected.fhp.jsonld"] = fhp_jsonld_text(record, context)
     return outputs
 
 
@@ -1556,6 +1631,7 @@ def fhp_outputs(fhr_terms=None, context=None):
         FHP_TERMS_JSONLD_PATH: build_terms_jsonld(added_classes, added_properties,
                                                   FHP_ONTOLOGY),
         **fhp_example_outputs(context),
+        **fhp_fixture_outputs(context),
     }
 
 

@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **FHP JSON-LD: integers outside the finite binary64 range are exact (FORMAT.md R13).**
+  This applies the shared canonical JSON-LD rule (FAIR-bioHeaders-Specification PR #320,
+  J1) to the FHP form. The reference writer in `scripts/make_jsonld.py` writes such an
+  integer as the typed literal
+  `{"@value": "<digits>", "@type": "http://www.w3.org/2001/XMLSchema#integer"}`, and the
+  canonical FHP reader accepts that exact spelling and restores the integer. Any other
+  spelling stays non-canonical, and a bare JSON number is still read.
+  `docs/JSONLD.md` (FHP section) states the rule. The new round-trip fixture
+  `tests/fixtures/fhp/jsonld/huge-integer/` is generated and checked by
+  `make_jsonld.py --fhp`, and `tests/test_fhp_jsonld.py::HugeIntegerTests` covers it.
+  **Compatibility and versioning:** this is an additive binding change. Every document
+  that was canonical stays canonical with the same meaning. Writer output changes only for
+  records with such an integer, which a JSON-LD processor could not expand before. A reader
+  that predates the rule rejects the typed literal and never misreads it. No contract
+  changes: `fhp.json` (FHP `1.2`), its `schemaVersion`, the FHP context and the
+  vocabulary are byte-identical, so no new contract version or context URL is assigned.
+  The frozen FHR copies in this tree keep their pre-R13 behavior. The toolkit's FHP
+  writer and reader follow in a dependent FAIR-bioHeaders-Tools-Python PR.
+
 - **PEFF study pins are checked before anything runs; drift-check defaults are
   safe.** `studies/peff/run.py` now takes the downloaded validator archive,
   checks its size and SHA-256 against `sources.json` before extracting it itself,

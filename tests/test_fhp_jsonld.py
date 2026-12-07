@@ -981,5 +981,102 @@ class DocumentationTests(unittest.TestCase):
             self.assertIn(make_jsonld.FHP_SHARED_COMMIT, text)
 
 
+HUGE_INTEGER_FIXTURE = ROOT / "tests" / "fixtures" / "fhp" / "jsonld" / "huge-integer"
+
+
+class HugeIntegerTests(unittest.TestCase):
+    """FORMAT.md R13: integers outside the finite binary64 range (docs/JSONLD.md, FHP)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads((HUGE_INTEGER_FIXTURE / "record.fhp.json").read_text(
+            encoding="utf-8"))
+        cls.text = (HUGE_INTEGER_FIXTURE / "expected.fhp.jsonld").read_text(encoding="utf-8")
+        cls.document = json.loads(cls.text)
+        cls.residues = cls.record["sequenceStats"]["totalResidues"]
+        cls.count = cls.record["source"][0]["sequenceCount"]
+
+    def literal(self, value):
+        return {"@value": str(value), "@type": XSD + "integer"}
+
+    def test_fixture_is_valid_and_exceeds_binary64(self):
+        from jsonschema import Draft202012Validator, FormatChecker
+
+        schema = json.loads((ROOT / "fhp.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        self.assertEqual([error.message for error in validator.iter_errors(self.record)], [])
+        for value in (self.residues, self.count):
+            self.assertGreater(value, int(sys.float_info.max))
+
+    def test_fixture_is_writer_output(self):
+        self.assertEqual(self.text, make_jsonld.fhp_jsonld_text(self.record))
+
+    def test_writer_types_only_integers_outside_binary64(self):
+        stats = self.document["sequenceStats"]
+        self.assertEqual(stats["totalResidues"], self.literal(self.residues))
+        self.assertEqual(stats["sequenceCount"], 147520)
+        self.assertEqual(self.document["source"][0]["sequenceCount"], self.literal(self.count))
+        self.assertEqual(self.document["completeness"]["total"], 13780)
+        limit = int(sys.float_info.max)
+        for value, written in ((limit, limit), (limit + 1, self.literal(limit + 1)),
+                               (-limit - 1, self.literal(-limit - 1))):
+            record = copy.deepcopy(self.record)
+            record["sequenceStats"]["totalResidues"] = value
+            with self.subTest(value=str(value)[:12]):
+                document = make_jsonld.fhp_to_jsonld(record)
+                self.assertEqual(document["sequenceStats"]["totalResidues"], written)
+
+    def test_canonical_round_trip_is_exact(self):
+        self.assertTrue(make_jsonld.fhp_is_canonical(self.document))
+        back = make_jsonld.fhp_canonical_record(self.document)
+        self.assertTrue(equal(back, self.record))
+        self.assertIs(type(back["sequenceStats"]["totalResidues"]), int)
+
+    def test_only_the_writers_spelling_is_canonical(self):
+        digits = str(self.residues)
+        for literal in ({"@value": "+" + digits, "@type": XSD + "integer"},
+                        {"@value": "0" + digits, "@type": XSD + "integer"},
+                        {"@value": "12", "@type": XSD + "integer"},
+                        {"@value": digits, "@type": "xsd:integer"},
+                        {"@value": digits, "@type": XSD + "decimal"},
+                        {"@value": int(digits), "@type": XSD + "integer"},
+                        {"@value": digits, "@type": XSD + "integer", "@language": "en"},
+                        {"@value": digits}):
+            document = copy.deepcopy(self.document)
+            document["sequenceStats"]["totalResidues"] = literal
+            with self.subTest(literal={k: str(v)[:12] for k, v in literal.items()}):
+                self.assertFalse(make_jsonld.fhp_is_canonical(document))
+                with self.assertRaisesRegex(ValueError, "canonical FHP"):
+                    make_jsonld.fhp_canonical_record(document)
+
+    def test_a_plain_json_number_is_still_read(self):
+        """Documents written before this rule hold the bare number; they stay readable."""
+        document = copy.deepcopy(self.document)
+        document["sequenceStats"]["totalResidues"] = self.residues
+        document["source"][0]["sequenceCount"] = self.count
+        back = make_jsonld.fhp_canonical_record(json.loads(json.dumps(document)))
+        self.assertTrue(equal(back, self.record))
+
+    def test_fhr_canonical_form_here_is_unchanged(self):
+        """The frozen FHR copy in this tree does not gain the FHP allowance."""
+        context = make_jsonld.load_context()
+        document = {"@context": context["@context"], "@type": "Dataset",
+                    "vitalStats": {"@type": "VitalStats",
+                                   "totalBasePairs": self.literal(self.residues)}}
+        self.assertFalse(make_jsonld.is_canonical(document))
+
+    @unittest.skipIf(pyld is None, "PyLD is not installed: pip install -r requirements-jsonld.txt")
+    def test_expand_and_compact_keep_the_exact_integers(self):
+        expanded = pyld.expand(self.document, {"documentLoader": fhp_loader})
+        stats = expanded[0][FHR + "sequenceStats"][0]
+        self.assertEqual(stats[FHR + "totalResidues"], [self.literal(self.residues)])
+        source = expanded[0][FHR + "source"][0]["@list"][0]
+        self.assertEqual(source[FHR + "sequenceCount"], [self.literal(self.count)])
+        compacted = pyld.compact(expanded, make_jsonld.load_fhp_context(),
+                                 {"documentLoader": fhp_loader})
+        back = make_jsonld.fhp_canonical_record(compacted, warn=lambda message: None)
+        self.assertTrue(equal(back, self.record), json.dumps(back, indent=1)[:2000])
+
+
 if __name__ == "__main__":
     unittest.main()
