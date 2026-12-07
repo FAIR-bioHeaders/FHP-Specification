@@ -1049,6 +1049,19 @@ class HugeIntegerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "canonical FHP"):
                     make_jsonld.fhp_canonical_record(document)
 
+    def test_past_pythons_default_digit_limit(self):
+        """5,000 digits: beyond CPython's default 4,300-digit int/str limit."""
+        import decimal
+
+        long = int(decimal.Decimal("9" * 5000))
+        record = copy.deepcopy(self.record)
+        record["sequenceStats"]["totalResidues"] = long
+        document = make_jsonld.fhp_to_jsonld(record)
+        self.assertEqual(document["sequenceStats"]["totalResidues"],
+                         {"@value": "9" * 5000, "@type": XSD + "integer"})
+        back = make_jsonld.fhp_canonical_record(document)
+        self.assertEqual(back["sequenceStats"]["totalResidues"], long)
+
     def test_a_plain_json_number_is_still_read(self):
         """Documents written before this rule hold the bare number; they stay readable."""
         document = copy.deepcopy(self.document)

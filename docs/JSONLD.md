@@ -213,7 +213,10 @@ number to a binary64 double, which fails for an integer beyond the finite range
 - A canonical FHP document may contain that value object, and only in that spelling: exactly
   the two keys, the full `xsd:integer` IRI (not `xsd:integer`), a string `@value` and a
   magnitude above the finite binary64 range. Any other value object makes the document
-  non-canonical, and the reader rejects it. The reader restores the exact integer.
+  non-canonical, and the reader rejects it. The reader restores the exact integer wherever
+  the value object appears; the record is then validated against `fhp.json` as usual, so
+  one in a string field such as `proteome` is reported there. The reference writer and
+  reader convert through `decimal`, so Python's default 4300-digit limit does not apply.
 - A document written before this rule, with the integer as a bare JSON number, is still
   canonical and reads back to the same record. A JSON-LD processor cannot expand it.
 - The FHP context, the vocabulary and `fhp.json` are unchanged, and so is every document

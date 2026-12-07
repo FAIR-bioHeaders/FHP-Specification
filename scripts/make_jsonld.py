@@ -1100,6 +1100,22 @@ def fhp_is_canonical(document, context=None):
 # Integers a finite binary64 can hold keep the ordinary JSON number form.
 FHP_XSD_INTEGER = XSD + "integer"
 _MAX_EXACT_DOUBLE = int(sys.float_info.max)
+_MAX_DOUBLE_DIGITS = len(str(_MAX_EXACT_DOUBLE))
+
+
+def _integer_text(value):
+    """The exact decimal text of an int at any length. ``str`` stops at Python's
+    default 4300-digit conversion limit; ``decimal`` does not."""
+    import decimal
+
+    return format(decimal.Decimal(value), "f")
+
+
+def _integer_value(text):
+    """The int of a decimal literal at any length (see ``_integer_text``)."""
+    import decimal
+
+    return int(decimal.Decimal(text))
 
 
 def fhp_exact_numbers(value):
@@ -1109,7 +1125,7 @@ def fhp_exact_numbers(value):
         return value
     if isinstance(value, int):
         if abs(value) > _MAX_EXACT_DOUBLE:
-            return {"@value": str(value), "@type": FHP_XSD_INTEGER}
+            return {"@value": _integer_text(value), "@type": FHP_XSD_INTEGER}
         return value
     if isinstance(value, list):
         return [fhp_exact_numbers(item) for item in value]
@@ -1129,13 +1145,16 @@ def fhp_is_integer_literal(node):
     text = node["@value"]
     if not re.fullmatch(r"-?[1-9][0-9]*", text):
         return False
+    digits = len(text.lstrip("-"))
+    if digits != _MAX_DOUBLE_DIGITS:
+        return digits > _MAX_DOUBLE_DIGITS
     return abs(int(text)) > _MAX_EXACT_DOUBLE
 
 
 def _fhp_without_types(value):
     """Set every @type aside and restore the exact integers (FHP reader)."""
     if fhp_is_integer_literal(value):
-        return int(value["@value"])
+        return _integer_value(value["@value"])
     if isinstance(value, dict):
         return {key: _fhp_without_types(item) for key, item in value.items() if key != "@type"}
     if isinstance(value, list):
