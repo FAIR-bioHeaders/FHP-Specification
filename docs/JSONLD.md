@@ -199,6 +199,45 @@ fair-bioheaders 0.8.2 reader and writer. The fixtures are `examples/fhp/*.fhp.js
 schema, ordered authors, nested objects, unknown-context and unsupported-`@version`
 rejection, wrong nested types, and offline operation.
 
+**Integers outside the finite binary64 range (FORMAT.md R13).** An FHP integer literal is
+exact at any length, as in every FAIR-bioHeaders form. A JSON-LD processor converts a JSON
+number to a binary64 double, which fails for an integer beyond the finite range
+(about 1.8 × 10^308). The canonical FHP writer therefore applies the shared canonical rule
+(J1 in FAIR-bioHeaders-Specification `docs/JSONLD.md`, from its PR #320) to the FHP form:
+
+- The writer emits such an integer, wherever it occurs (for example
+  `sequenceStats.totalResidues`, `source[].sequenceCount` or a `completeness` count), as the
+  typed literal `{"@value": "<digits>", "@type": "http://www.w3.org/2001/XMLSchema#integer"}`.
+  `<digits>` is the integer's exact decimal form: an optional `-`, with no `+` and no leading
+  zeros. Every other integer stays a JSON number.
+- A canonical FHP document may contain that value object, and only in that spelling: exactly
+  the two keys, the full `xsd:integer` IRI (not `xsd:integer`), a string `@value` and a
+  magnitude above the finite binary64 range. Any other value object makes the document
+  non-canonical, and the reader rejects it. The reader restores the exact integer wherever
+  the value object appears; the record is then validated against `fhp.json` as usual, so
+  one in a string field such as `proteome` is reported there. The reference writer and
+  reader convert through `decimal`, so Python's default 4300-digit limit does not apply, and
+  `scripts/make_jsonld.py` reads FHP JSON records (the examples and the round-trip fixtures)
+  with the same exact integer parser (`load_fhp_json`), without changing the process-wide
+  limit and without any float conversion.
+- A document written before this rule, with the integer as a bare JSON number, is still
+  canonical and reads back to the same record. A JSON-LD processor cannot expand it.
+- The FHP context, the vocabulary and `fhp.json` are unchanged, and so is every document
+  whose integers fit in binary64. The value object needs no term, because it carries its
+  datatype IRI.
+
+A reader that predates this rule, such as the canonical FHP reader in fair-bioheaders 0.14.0
+and earlier, rejects a document that carries the typed literal as non-canonical. It never
+misreads one. The round-trip fixture is
+[`tests/fixtures/fhp/jsonld/huge-integer/`](../tests/fixtures/fhp/jsonld/huge-integer/), where
+`sequenceStats.totalResidues` and `source[0].sequenceCount` are 401-digit integers, and
+[`tests/fixtures/fhp/jsonld/huge-integer-5000/`](../tests/fixtures/fhp/jsonld/huge-integer-5000/),
+where `totalResidues` has 5,000 digits, past Python's default limit, so generation and
+`--check` read it from disk with the exact parser.
+`tests/test_fhp_jsonld.py` (`HugeIntegerTests`) checks the writer output, the exact canonical
+and PyLD expand/compact round trips, the strict spelling, and that older documents stay
+readable.
+
 ## The schema.org export
 
 The [schema.org export](SCHEMAORG-EXPORT.md) is a separate, one-way profile (feature 013). It
